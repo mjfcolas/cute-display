@@ -335,7 +335,7 @@ fn main() -> std::io::Result<()> {
         "system-settings" => {
             foreground.open_system();
             // From Weather down to the reading lamp, then two steps to 30 %.
-            shell.on_sample(&ControlsSample { detents: 3, ..Default::default() }, core::time::Duration::ZERO);
+            shell.on_sample(&ControlsSample { detents: 4, ..Default::default() }, core::time::Duration::ZERO);
             let press = ButtonSample { presses: 2, held: false };
             shell.on_sample(&ControlsSample { long: press, ..Default::default() }, core::time::Duration::ZERO);
         }

@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::Arc;
 
 use hal::light::{Brightness, DimmableLight};
@@ -6,17 +6,17 @@ use hal::Fault;
 
 #[derive(Clone, Default)]
 pub struct SimulatedLight {
-    percent: Arc<AtomicU8>,
+    tenths_of_percent: Arc<AtomicU16>,
 }
 
 impl DimmableLight for SimulatedLight {
     fn set_brightness(&mut self, brightness: Brightness) -> Result<(), Fault> {
-        self.percent.store(brightness.as_percent(), Ordering::Relaxed);
+        self.tenths_of_percent.store(brightness.as_tenths_of_percent(), Ordering::Relaxed);
         Ok(())
     }
 
     fn brightness(&self) -> Brightness {
-        Brightness::percent(self.percent.load(Ordering::Relaxed))
+        Brightness::tenths_of_percent(self.tenths_of_percent.load(Ordering::Relaxed))
     }
 }
 

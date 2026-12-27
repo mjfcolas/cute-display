@@ -9,7 +9,9 @@ use crate::or_fault::OrFault;
 
 /// Smooth from off to full on the board's lights, with no audible buzz.
 const FREQUENCY_HZ: u32 = 1_000;
-const RESOLUTION: Resolution = Resolution::Bits10;
+/// Fine enough for steps of 0.1 %. Not 14 bits: at its highest resolution, the ESP32-S3
+/// cannot stay on for the whole period.
+const RESOLUTION: Resolution = Resolution::Bits13;
 
 pub type SharedTimer<T> = &'static LedcTimerDriver<'static, <T as LedcTimer>::SpeedMode>;
 
@@ -38,7 +40,7 @@ impl LedcLight {
 
 impl DimmableLight for LedcLight {
     fn set_brightness(&mut self, brightness: Brightness) -> Result<(), Fault> {
-        let duty = self.channel.get_max_duty() * u32::from(brightness.as_percent()) / 100;
+        let duty = self.channel.get_max_duty() * u32::from(brightness.as_tenths_of_percent()) / 1000;
         self.channel.set_duty(duty).or_fault("LEDC duty")?;
         self.brightness = brightness;
         Ok(())

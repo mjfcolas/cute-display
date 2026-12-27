@@ -13,7 +13,7 @@ impl<L: DimmableLight> HalLight<L> {
 
 impl<L: DimmableLight + Send> Light for HalLight<L> {
     fn shine(&mut self, level: Level) {
-        if let Err(fault) = self.light.set_brightness(Brightness::percent(level.as_percent())) {
+        if let Err(fault) = self.light.set_brightness(Brightness::tenths_of_percent(level.as_tenths_of_percent())) {
             log::warn!("light: {fault}");
         }
     }
@@ -30,6 +30,8 @@ mod tests {
         let mut light = HalLight::new(FakeLight::default());
         light.shine(Level::percent(30));
         assert_eq!(light.light.brightness().as_percent(), 30);
+        light.shine(Level::tenths_of_percent(3));
+        assert_eq!(light.light.brightness(), Brightness::tenths_of_percent(3));
         light.shine(Level::OFF);
         assert_eq!(light.light.brightness(), Brightness::OFF);
     }
