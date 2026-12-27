@@ -32,3 +32,16 @@ fn the_backlight_brightness_is_seen_at_once_and_kept_after_a_restart() {
     restarted.turn_wheel(1);
     assert_eq!(restarted.front_light.brightness(), Brightness::tenths_of_percent(3));
 }
+
+#[test]
+fn the_look_chosen_is_kept_after_a_restart() {
+    let image = Image::start(Setup::default().with_file(GENERAL_CONF, "time_zone = UTC0\napps = alarm\n"));
+    image.click_wheel();
+    image.turn_wheel(4);
+    image.press_long_button();
+    assert!(image.file(SETTINGS_CONF).is_some_and(|conf| conf.contains("look = minimal")), "{:?}", image.file(SETTINGS_CONF));
+    let restarted = image.restart();
+    restarted.click_wheel();
+    restarted.turn_wheel(4);
+    assert!(restarted.screen_lines("setting").contains(&"setting Look minimal *".to_owned()));
+}

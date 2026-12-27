@@ -121,6 +121,22 @@ impl Default for BacklightBrightness {
     }
 }
 
+/// How much the screens show. `Minimal` keeps to the time, or to one thing at a time.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Look {
+    #[default]
+    Full,
+    Minimal,
+}
+
+impl Look {
+    pub const ALL: [Self; 2] = [Self::Full, Self::Minimal];
+
+    pub fn next(self) -> Self {
+        following(&Self::ALL, self)
+    }
+}
+
 fn following<T: Copy + PartialEq>(all: &[T], choice: T) -> T {
     let after = all.iter().skip_while(|&&c| c != choice).nth(1);
     after.or(all.first()).copied().unwrap_or(choice)
@@ -131,6 +147,7 @@ pub struct SettingsRecord {
     pub backlight: BacklightDuration,
     pub backlight_brightness: BacklightBrightness,
     pub reading_lamp: ReadingLamp,
+    pub look: Look,
 }
 
 pub trait SettingsStore: Send {
@@ -167,8 +184,16 @@ impl Settings {
         self.record.update(|record| record.backlight_brightness = brightness);
     }
 
+    pub fn look(&self) -> Look {
+        self.record.get().look
+    }
+
     pub fn choose_next_backlight(&self) {
         self.change(|record| record.backlight = record.backlight.next());
+    }
+
+    pub fn choose_next_look(&self) {
+        self.change(|record| record.look = record.look.next());
     }
 
     pub fn choose_next_reading_lamp(&self) {
@@ -213,6 +238,7 @@ mod tests {
         assert_eq!(settings.backlight(), BacklightDuration::TenSeconds);
         assert_eq!(settings.backlight_brightness(), BacklightBrightness::percent(20));
         assert_eq!(settings.reading_lamp(), ReadingLamp::Off);
+        assert_eq!(settings.look(), Look::Full);
     }
 
     #[test]
@@ -221,10 +247,12 @@ mod tests {
         let settings = Settings::load(Box::new(store.clone()));
         settings.choose_next_backlight();
         settings.choose_next_reading_lamp();
+        settings.choose_next_look();
 
         let reloaded = Settings::load(Box::new(store));
         assert_eq!(reloaded.backlight(), BacklightDuration::ThirtySeconds);
         assert_eq!(reloaded.reading_lamp(), ReadingLamp::TenPercent);
+        assert_eq!(reloaded.look(), Look::Minimal);
     }
 
     #[test]

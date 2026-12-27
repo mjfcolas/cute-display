@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use domain::apps::{AppId, AppService, Services};
+use domain::settings::Look;
 use embedded_graphics::pixelcolor::BinaryColor;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::Rectangle;
@@ -10,6 +11,11 @@ use crate::description::Description;
 
 pub trait DrawWithin {
     fn draw_within<D: DrawTarget<Color = BinaryColor>>(&self, target: &mut D, area: Rectangle);
+
+    /// The same in the minimal look. A screen that has no minimal look keeps the full one.
+    fn draw_minimal_within<D: DrawTarget<Color = BinaryColor>>(&self, target: &mut D, area: Rectangle) {
+        self.draw_within(target, area);
+    }
 }
 
 pub trait Describe {
@@ -35,7 +41,7 @@ pub trait HostedScreen<D: DrawTarget<Color = BinaryColor>> {
     fn left(&mut self);
     fn version(&self) -> u64;
     fn on_input(&mut self, input: Input);
-    fn draw(&self, target: &mut D, area: Rectangle) -> Description;
+    fn draw(&self, target: &mut D, area: Rectangle, look: Look) -> Description;
 }
 
 impl<D: DrawTarget<Color = BinaryColor>, S: Screen> HostedScreen<D> for S {
@@ -55,9 +61,12 @@ impl<D: DrawTarget<Color = BinaryColor>, S: Screen> HostedScreen<D> for S {
         Screen::on_input(self, input);
     }
 
-    fn draw(&self, target: &mut D, area: Rectangle) -> Description {
+    fn draw(&self, target: &mut D, area: Rectangle, look: Look) -> Description {
         let state = self.ui_state();
-        state.draw_within(target, area);
+        match look {
+            Look::Full => state.draw_within(target, area),
+            Look::Minimal => state.draw_minimal_within(target, area),
+        }
         state.describe()
     }
 }

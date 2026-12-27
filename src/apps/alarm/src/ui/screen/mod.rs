@@ -1,5 +1,6 @@
 mod description;
 mod drawing;
+mod minimal_drawing;
 mod ui_state;
 
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -73,6 +74,7 @@ impl AlarmScreen {
             today,
             hours,
             alarm: self.alarm_line(now),
+            short_alarm: self.short_alarm_line(now),
             hint,
         }
     }
@@ -88,6 +90,18 @@ impl AlarmScreen {
             },
             AlarmState::Waiting { next: None } if now.is_none() => "Alarm on".into(),
             AlarmState::Waiting { next: None } => "No wake-up time set".into(),
+        }
+    }
+
+    fn short_alarm_line(&self, now: Option<LocalTime>) -> Option<String> {
+        match self.alarm.state() {
+            AlarmState::Ringing => Some("GOOD MORNING".into()),
+            AlarmState::Snoozed { until } => Some(format!("SNOOZE {}", clock_time(until.time_of_day))),
+            AlarmState::Waiting { next: Some(next) } if self.alarm.schedule().enabled => {
+                let day = now.map(|now| day_from(now, next).to_uppercase()).unwrap_or_default();
+                Some(format!("{} {day}", clock_time(next.time_of_day)).trim_end().into())
+            }
+            AlarmState::Waiting { .. } => None,
         }
     }
 
@@ -502,6 +516,23 @@ mod tests {
         assert!(bench.alarm.schedule().enabled);
         bench.press(Button::Yellow);
         assert!(!bench.alarm.schedule().enabled);
+    }
+
+    #[test]
+    fn the_short_line_says_when_the_alarm_rings_only_if_it_will() {
+        let mut bench = Bench::new();
+        bench.press(Button::Yellow);
+        assert_eq!(bench.clock_page().short_alarm, None, "no wake-up time");
+        bench.press(Button::Long);
+        bench.input(Input::Turn(1));
+        for _ in 0..3 {
+            bench.press(Button::Long);
+        }
+        bench.press(Button::Yellow);
+        bench.at(saturday_at_seven());
+        assert_eq!(bench.clock_page().short_alarm.as_deref(), Some("07:00 TOMORROW"));
+        bench.press(Button::Yellow);
+        assert_eq!(bench.clock_page().short_alarm, None, "turned off");
     }
 
     #[test]

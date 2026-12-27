@@ -34,9 +34,9 @@ impl<E: RotaryEncoder, B: PushButton, P: EpaperDisplay, R: FnMut(Vec<String>), T
     pub fn run(mut self, foreground: Foreground, settings: Settings, lighting: Lighting, apps: Vec<AppOnScreen>) {
         let offered = apps.iter().map(|app| app.offered).collect();
         let mut screens: Vec<Hosted<Frame>> = apps.into_iter().map(|app| Hosted { app: app.offered.app, screen: app.screen }).collect();
-        let system = SystemScreen::new(foreground.clone(), settings, crate::image::VERSION, offered);
+        let system = SystemScreen::new(foreground.clone(), settings.clone(), crate::image::VERSION, offered);
         screens.push(Hosted { app: AppId::SYSTEM, screen: Box::new(system) });
-        let Some(mut shell) = Shell::new(foreground, screens) else {
+        let Some(mut shell) = Shell::new(foreground, settings, screens) else {
             log::error!("ui: no app to show");
             return;
         };
@@ -104,7 +104,7 @@ mod tests {
             Hosted { app: AppId::new("weather"), screen: Box::new(StubScreen) as Box<dyn HostedScreen<Frame>> },
             Hosted { app: AppId::SYSTEM, screen: Box::new(system) },
         ];
-        Shell::new(foreground, screens).unwrap()
+        Shell::new(foreground, settings.clone(), screens).unwrap()
     }
 
     fn heard_after_showing_on(panel: impl EpaperDisplay) -> Option<Vec<String>> {

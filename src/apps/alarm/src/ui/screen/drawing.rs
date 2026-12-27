@@ -7,6 +7,7 @@ use ui::mark::Mark;
 use ui::text::{self, BODY, HINT, TITLE};
 use ui::DrawWithin;
 
+use super::minimal_drawing;
 use super::ui_state::{AlarmUiState, ClockPage, SettingsPage};
 
 const ROW_PITCH: i32 = 22;
@@ -22,6 +23,10 @@ impl DrawWithin for AlarmUiState {
             AlarmUiState::Clock(page) => draw_clock(page, target, area),
             AlarmUiState::Settings(page) => draw_settings(page, target, area),
         }
+    }
+
+    fn draw_minimal_within<D: DrawTarget<Color = BinaryColor>>(&self, target: &mut D, area: Rectangle) {
+        minimal_drawing::draw(self, target, area);
     }
 }
 
@@ -106,6 +111,7 @@ mod tests {
             today,
             hours,
             alarm: "Alarm tomorrow at 08:30".into(),
+            short_alarm: Some("08:30 WEDNESDAY".into()),
             hint: "long: snooze 9 min   hold yellow and long: stop".into(),
         })
     }
