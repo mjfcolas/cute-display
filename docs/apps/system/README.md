@@ -13,7 +13,12 @@ version of Cute Display is running.
 
 - **Backlight**: how long the screen stays lit after you use a button or the
   wheel.
+- **Brightness**: how bright the backlight is, from 0 (off) to 100 %, in steps of 0.1 %
+  up to 2 %. Press the **long button**, then turn the **wheel**. **Long button**: done.
+  **Yellow**: cancel.
 - **Reading lamp**: off, 10, 30, 50 or 100 %.
+- **Look**: full, or minimal. The minimal look shows only the time, or one thing at a
+  time. An app that has no minimal look keeps the full one.
 
 They are kept on the SD card in `cute-display/settings.conf`. The device writes this
 file. Without a card, they are kept only until the power goes off.

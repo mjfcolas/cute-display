@@ -5,6 +5,7 @@ use core::ops::Range;
 
 use embedded_graphics::primitives::{Line, PrimitiveStyle, Rectangle, Triangle};
 
+use super::minimal_drawing;
 use super::ui_state::{Current, SettingRow, SystemUiState};
 use crate::app_screen::DrawWithin;
 use crate::mark::Mark;
@@ -16,7 +17,7 @@ const BAR_PADDING: i32 = 3;
 const ROW_GAP: i32 = 4;
 const BOX_PADDING: i32 = 3;
 const CHOICE_GAP: i32 = 4;
-const SETTING_GAP: i32 = 10;
+const SETTING_GAP: i32 = 4;
 const MORE_ARROW_WIDTH: i32 = 10;
 const MORE_ARROW_HEIGHT: i32 = 6;
 
@@ -67,10 +68,19 @@ impl DrawWithin for SystemUiState {
         }
         text::write(target, self.hint, Point::new(left, hint_top), area.size.width, &HINT);
     }
+
+    fn draw_minimal_within<D: DrawTarget<Color = BinaryColor>>(&self, target: &mut D, area: Rectangle) {
+        minimal_drawing::draw(self, target, area);
+    }
 }
 
 fn draw_setting<D: DrawTarget<Color = BinaryColor>>(target: &mut D, setting: &SettingRow, top_left: Point, width: u32) -> i32 {
-    let mut top = top_left.y + draw_row(target, setting.name, top_left, width, setting.mark);
+    let row_height = draw_row(target, setting.name, top_left, width, setting.mark);
+    if let [only] = &setting.choices[..] {
+        draw_value_at_the_right(target, &only.label, top_left, width, setting.mark);
+        return row_height;
+    }
+    let mut top = top_left.y + row_height;
     top += ROW_GAP;
     let right = top_left.x + width as i32;
     let mut left = top_left.x + BAR_PADDING - BOX_PADDING;
@@ -87,6 +97,16 @@ fn draw_setting<D: DrawTarget<Color = BinaryColor>>(target: &mut D, setting: &Se
     }
     top += LIST.character_size.height as i32 + 2 * BOX_PADDING;
     top - top_left.y
+}
+
+fn draw_value_at_the_right<D: DrawTarget<Color = BinaryColor>>(target: &mut D, value: &str, row_top_left: Point, row_width: u32, mark: Mark) {
+    let color = match mark {
+        Mark::Chosen => BinaryColor::Off,
+        Mark::Plain => BinaryColor::On,
+    };
+    let width = text::width(value, &BODY);
+    let left = row_top_left.x + row_width as i32 - BAR_PADDING - width as i32;
+    text::write_in(target, value, Point::new(left, row_top_left.y + BAR_PADDING), width, &BODY, color);
 }
 
 fn rows_in_sight(count: usize, chosen: Option<usize>, fitting: usize) -> Range<usize> {
@@ -133,7 +153,7 @@ mod tests {
     const AREA: Rectangle = Rectangle::new(Point::new(8, 8), Size::new(382, 224));
 
     const APPS: [&str; 3] = ["Alarm clock", "Weather", "Radar"];
-    const SETTINGS: [&str; 2] = ["Backlight", "Reading lamp"];
+    const SETTINGS: [&str; 4] = ["Backlight", "Brightness", "Reading lamp", "Look"];
 
     fn state_choosing(chosen: &str) -> SystemUiState {
         let mark = |name: &str| if name == chosen { Mark::Chosen } else { Mark::Plain };
@@ -147,7 +167,9 @@ mod tests {
             apps: APPS.map(|title| AppRow { title, mark: mark(title) }).into(),
             settings: vec![
                 SettingRow { name: SETTINGS[0], mark: mark(SETTINGS[0]), choices: choices(&["5 s", "10 s", "30 s", "always"]) },
-                SettingRow { name: SETTINGS[1], mark: mark(SETTINGS[1]), choices: choices(&["off", "10%", "30%", "50%", "100%"]) },
+                SettingRow { name: SETTINGS[1], mark: mark(SETTINGS[1]), choices: vec![Choice { label: "20%".into(), current: Current::Yes }] },
+                SettingRow { name: SETTINGS[2], mark: mark(SETTINGS[2]), choices: choices(&["off", "10%", "30%", "50%", "100%"]) },
+                SettingRow { name: SETTINGS[3], mark: mark(SETTINGS[3]), choices: vec![Choice { label: "full".into(), current: Current::Yes }] },
             ],
             hint: "wheel: choose   click or long: open or change   yellow: back",
         }
@@ -219,8 +241,8 @@ mod tests {
         let hint_top = AREA.top_left.y + AREA.size.height as i32 - HINT.character_size.height as i32;
         for chosen in MANY_APPS.into_iter().chain(SETTINGS) {
             let frame = render(&state_with_many_apps_choosing(chosen));
-            let gap = (hint_top - SECTION_GAP..hint_top).flat_map(|y| (AREA.top_left.x..AREA.top_left.x + 100).map(move |x| (x, y)));
-            assert!(gap.into_iter().all(|(x, y)| !frame.is_ink(x, y)), "{chosen} chosen: an app runs into the hint");
+            let gap = (hint_top - SECTION_GAP + 1..hint_top).flat_map(|y| (AREA.top_left.x..AREA.top_left.x + AREA.size.width as i32).map(move |x| (x, y)));
+            assert!(gap.into_iter().all(|(x, y)| !frame.is_ink(x, y)), "{chosen} chosen: a row runs into the hint");
             assert!(bar_lines_under_the_apps(&frame) > 0 || SETTINGS.contains(&chosen), "{chosen} chosen and out of sight");
         }
     }
@@ -238,6 +260,11 @@ mod tests {
     #[test]
     fn an_app_chosen_looks_as_its_reference() {
         references::check(&render(&state_choosing("Radar")), env!("CARGO_MANIFEST_DIR"), "system-app-chosen");
+    }
+
+    #[test]
+    fn a_setting_that_the_wheel_turns_looks_as_its_reference() {
+        references::check(&render(&state_choosing("Brightness")), env!("CARGO_MANIFEST_DIR"), "system-brightness-chosen");
     }
 
     #[test]

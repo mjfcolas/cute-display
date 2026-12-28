@@ -1,6 +1,7 @@
 use core::time::Duration;
 
 use domain::apps::{AppId, Foreground};
+use domain::settings::Settings;
 use embedded_graphics::pixelcolor::BinaryColor;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::Rectangle;
@@ -20,14 +21,15 @@ pub struct Hosted<D> {
 pub struct Shell<D> {
     gestures: Gestures,
     foreground: Foreground,
+    settings: Settings,
     screens: Vec<Hosted<D>>,
     entered: Option<AppId>,
     drawn: Option<(AppId, u64)>,
 }
 
 impl<D: DrawTarget<Color = BinaryColor>> Shell<D> {
-    pub fn new(foreground: Foreground, screens: Vec<Hosted<D>>) -> Option<Self> {
-        (!screens.is_empty()).then_some(Self { gestures: Gestures::default(), foreground, screens, entered: None, drawn: None })
+    pub fn new(foreground: Foreground, settings: Settings, screens: Vec<Hosted<D>>) -> Option<Self> {
+        (!screens.is_empty()).then_some(Self { gestures: Gestures::default(), foreground, settings, screens, entered: None, drawn: None })
     }
 
     pub fn on_sample(&mut self, sample: &ControlsSample, now: Duration) -> bool {
@@ -51,7 +53,7 @@ impl<D: DrawTarget<Color = BinaryColor>> Shell<D> {
         let mut description = Description::default();
         description.say("front", front.name());
         if let Some(hosted) = self.hosted(front) {
-            description = description.followed_by(hosted.screen.draw(target, area.offset(-MARGIN)));
+            description = description.followed_by(hosted.screen.draw(target, area.offset(-MARGIN), self.settings.look()));
         }
         self.drawn = Some((front, version));
         description
@@ -109,7 +111,7 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use domain::settings::Settings;
+    use domain::settings::Look;
     use domain_testing::settings::StubSettingsStore;
     use hal::display::{Frame, HEIGHT, VISIBLE_WIDTH, WIDTH};
 
@@ -142,6 +144,10 @@ mod tests {
     impl DrawWithin for StubText {
         fn draw_within<D: DrawTarget<Color = BinaryColor>>(&self, target: &mut D, area: Rectangle) {
             text::write(target, &self.0, area.top_left, area.size.width, &BODY);
+        }
+
+        fn draw_minimal_within<D: DrawTarget<Color = BinaryColor>>(&self, target: &mut D, area: Rectangle) {
+            text::write(target, "minimal", area.top_left, area.size.width, &BODY);
         }
     }
 
@@ -197,6 +203,10 @@ mod tests {
     }
 
     fn shell(foreground: &Foreground) -> (Shell<Frame>, StubScreen, StubScreen) {
+        shell_with(foreground, &Settings::load(Box::new(StubSettingsStore)))
+    }
+
+    fn shell_with(foreground: &Foreground, settings: &Settings) -> (Shell<Frame>, StubScreen, StubScreen) {
         let (weather, radar) = (StubScreen::new(WEATHER), StubScreen::new(RADAR));
         let offered = [&weather, &radar].map(|probe| OfferedApp { app: probe.app, title: probe.app.name() }).into();
         let screens: Vec<Hosted<Frame>> = vec![
@@ -204,10 +214,10 @@ mod tests {
             Hosted { app: RADAR, screen: Box::new(radar.clone()) },
             Hosted {
                 app: AppId::SYSTEM,
-                screen: Box::new(SystemScreen::new(foreground.clone(), Settings::load(Box::new(StubSettingsStore)), "2026.9.0", offered)),
+                screen: Box::new(SystemScreen::new(foreground.clone(), settings.clone(), "2026.9.0", offered)),
             },
         ];
-        (Shell::new(foreground.clone(), screens).unwrap(), weather, radar)
+        (Shell::new(foreground.clone(), settings.clone(), screens).unwrap(), weather, radar)
     }
 
     #[test]
@@ -219,6 +229,20 @@ mod tests {
         shell.on_sample(&turn(-1), Duration::from_secs(5));
         click_wheel(&mut shell, Duration::from_secs(10));
         assert_eq!(foreground.app(), WEATHER, "the app under the dot, not the one it was opened from");
+    }
+
+    #[test]
+    fn a_screen_is_drawn_in_the_look_chosen() {
+        let settings = Settings::load(Box::new(StubSettingsStore));
+        let (mut shell, weather, _) = shell_with(&Foreground::new(WEATHER), &settings);
+        let full = render(&mut shell);
+        settings.choose_next_look();
+        assert_eq!(settings.look(), Look::Minimal);
+        let minimal = render(&mut shell);
+        assert!(full != minimal);
+        settings.choose_next_look();
+        *weather.text.borrow_mut() = "minimal".into();
+        assert!(render(&mut shell) == minimal);
     }
 
     #[test]
@@ -348,7 +372,7 @@ mod tests {
     #[test]
     fn a_change_made_while_the_screen_is_drawn_is_drawn_next() {
         let screens = vec![Hosted { app: WEATHER, screen: Box::new(StubChangingScreen(Rc::default())) as Box<dyn HostedScreen<Frame>> }];
-        let mut shell = Shell::new(Foreground::new(WEATHER), screens).unwrap();
+        let mut shell = Shell::new(Foreground::new(WEATHER), Settings::load(Box::new(StubSettingsStore)), screens).unwrap();
         render(&mut shell);
         assert!(shell.is_outdated());
     }

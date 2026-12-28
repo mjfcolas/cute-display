@@ -3,6 +3,14 @@
 What changes from one release to the next, for people who own the clock.
 [Releasing](docs/releasing.md) says how a release is made.
 
+## Unreleased
+
+- [System](docs/apps/system/README.md): the brightness of the backlight can be set, from
+  0 (off) to 100 %, in steps of 0.1 % up to 2 %. It stays at 20 % until you change it.
+- [System](docs/apps/system/README.md): with the look set to minimal, the alarm clock
+  shows only the time and the next alarm, and its settings and the system app show one
+  thing at a time. The look stays full until you change it.
+
 ## 2026.10.1
 
 - [Zen](docs/apps/zen/README.md): plays a sound to relax or fall asleep to, for 1 to 12

@@ -287,14 +287,18 @@ fn main() -> std::io::Result<()> {
         Hosted { app: breathe::ID, screen: Box::new(BreatheScreen::new(breathing.clone())) },
     ];
     let offered = catalog::APPS.iter().map(|app| OfferedApp { app: app.id, title: app.title }).collect();
-    let system = SystemScreen::new(foreground.clone(), settings, "2026.9.0", offered);
+    let system = SystemScreen::new(foreground.clone(), settings.clone(), "2026.9.0", offered);
     screens.push(Hosted { app: AppId::SYSTEM, screen: Box::new(system) });
-    let Some(mut shell) = Shell::new(foreground.clone(), screens) else {
+    let Some(mut shell) = Shell::new(foreground.clone(), settings.clone(), screens) else {
         return Ok(());
     };
 
     match screen {
         "alarm" => foreground.bring_to_front(alarm::ID),
+        "alarm-minimal" => {
+            settings.choose_next_look();
+            foreground.bring_to_front(alarm::ID);
+        }
         "alarm-settings" => {
             foreground.bring_to_front(alarm::ID);
             let press = ButtonSample { presses: 1, held: false };
@@ -335,9 +339,13 @@ fn main() -> std::io::Result<()> {
         "system-settings" => {
             foreground.open_system();
             // From Weather down to the reading lamp, then two steps to 30 %.
-            shell.on_sample(&ControlsSample { detents: 3, ..Default::default() }, core::time::Duration::ZERO);
+            shell.on_sample(&ControlsSample { detents: 4, ..Default::default() }, core::time::Duration::ZERO);
             let press = ButtonSample { presses: 2, held: false };
             shell.on_sample(&ControlsSample { long: press, ..Default::default() }, core::time::Duration::ZERO);
+        }
+        "system-minimal" => {
+            settings.choose_next_look();
+            foreground.open_system();
         }
         _ => foreground.open_system(),
     }

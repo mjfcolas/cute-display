@@ -9,7 +9,7 @@ def open_reading_lamp_setting(display):
     display.until_front('alarm')
     display.tap('wheel')
     display.until_front('system')
-    display.turn(4)
+    display.turn(5)
     return display.until_screen(lambda screen: (screen.chosen() or '').startswith('setting Reading lamp'), 'the reading lamp not chosen')
 
 

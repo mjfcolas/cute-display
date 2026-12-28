@@ -18,8 +18,8 @@ running, then confirmed by probing.
 | DS3231 INT                  | 3                       | open drain, pulled up on the board                              |
 | I2S BCLK / WS / DOUT        | 40 / 39 / 38            | Philips, 16-bit stereo, 44.1 kHz, no MCLK                       |
 | Amplifier enable            | 41                      | high = on                                                       |
-| Reading lamp                | 17                      | LEDC, 1 kHz, 10-bit                                             |
-| Front light (over the panel)| 18                      | LEDC, 1 kHz, 10-bit                                             |
+| Reading lamp                | 17                      | LEDC, 1 kHz, 13-bit                                             |
+| Front light (over the panel)| 18                      | LEDC, 1 kHz, 13-bit                                             |
 | SD CMD / CLK / D0–D3        | 5 / 6 / 7, 8, 14, 13    | SDMMC 4-bit, FAT. The card does not come out of the case. It holds the stock sounds |
 | USB present                 | 1                       | ~3.2 V plugged, tens of mV not, through ~340 kΩ: read floating  |
 | Battery sense               | 2                       | ADC1 channel 1, divider with ~31 nF; ratio unknown (~0.9 V seen) |

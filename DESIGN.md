@@ -157,8 +157,9 @@ tools/          tools for the computer: the [installer](tools/installer/README.m
                 (the device's flash and SD card, the step-by-step setup), whole-flash
                 test images for it, the [link](tools/link/README.md) to the device's
                 console (shared with the tests, and able to turn a frame dump into a
-                PNG), and the [end-to-end scenarios](tools/e2e/README.md) on the
-                simulator and the device
+                PNG), the [end-to-end scenarios](tools/e2e/README.md) on the
+                simulator and the device, and the script that draws the letters of the
+                minimal look (`clock_font/`)
 ```
 
 ## Applications

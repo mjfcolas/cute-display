@@ -15,6 +15,11 @@
 - Aircraft: [adsb.fi](https://adsb.fi)'s open data, under its terms of use.
 - Airports: [OurAirports](https://ourairports.com), in the public domain.
 
+## Font
+
+The minimal look uses [Outfit](https://github.com/Outfitio/Outfit-Fonts), under the
+[SIL Open Font License](tools/clock_font/OFL.txt).
+
 ## License
 
 The code is under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), as you choose.

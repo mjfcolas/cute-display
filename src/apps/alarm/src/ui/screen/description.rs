@@ -62,6 +62,7 @@ mod tests {
             today: Some(DayForecast { date: saturday, sky: Sky::Rain, low: Degrees(9), high: Degrees(14), rain_chance: Percent::new(90), sunrise: None, sunset: None }),
             hours: vec![HourForecast { start: seven, sky: Sky::Rain, temperature: Degrees(12), rain_chance: None, precipitation: None }],
             alarm: "Alarm tomorrow at 08:30".into(),
+            short_alarm: Some("08:30 TOMORROW".into()),
             hint: "yellow: alarm on/off   long: settings   wheel: hours".into(),
         };
         let lines = AlarmUiState::Clock(page.clone()).describe().text();

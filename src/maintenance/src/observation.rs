@@ -2,7 +2,7 @@
 //! tests it.
 
 use core::ops::DerefMut;
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 
 use hal::audio::Speaker;
@@ -37,8 +37,8 @@ pub struct Said {
 #[derive(Clone, Default)]
 pub struct Observation {
     glass: Arc<Mutex<Glass>>,
-    front_light: Arc<AtomicU8>,
-    reading_lamp: Arc<AtomicU8>,
+    front_light: Arc<AtomicU16>,
+    reading_lamp: Arc<AtomicU16>,
     playing: Arc<AtomicBool>,
 }
 
@@ -64,9 +64,9 @@ impl Observation {
     }
 
     pub fn light<L: DimmableLight>(&self, name: LightName, light: L) -> ObservedLight<L> {
-        let percent = self.percent(name).clone();
-        percent.store(light.brightness().as_percent(), Ordering::Relaxed);
-        ObservedLight { light, percent }
+        let tenths_of_percent = self.tenths_of_percent(name).clone();
+        tenths_of_percent.store(light.brightness().as_tenths_of_percent(), Ordering::Relaxed);
+        ObservedLight { light, tenths_of_percent }
     }
 
     pub fn speaker<S: Speaker>(&self, speaker: S) -> ObservedSpeaker<S> {
@@ -88,14 +88,14 @@ impl Observation {
     }
 
     pub fn brightness(&self, name: LightName) -> Brightness {
-        Brightness::percent(self.percent(name).load(Ordering::Relaxed))
+        Brightness::tenths_of_percent(self.tenths_of_percent(name).load(Ordering::Relaxed))
     }
 
     pub fn is_playing(&self) -> bool {
         self.playing.load(Ordering::Relaxed)
     }
 
-    fn percent(&self, name: LightName) -> &Arc<AtomicU8> {
+    fn tenths_of_percent(&self, name: LightName) -> &Arc<AtomicU16> {
         match name {
             LightName::FrontLight => &self.front_light,
             LightName::ReadingLamp => &self.reading_lamp,
@@ -125,13 +125,13 @@ impl<P: EpaperDisplay> EpaperDisplay for ObservedPanel<P> {
 
 pub struct ObservedLight<L> {
     light: L,
-    percent: Arc<AtomicU8>,
+    tenths_of_percent: Arc<AtomicU16>,
 }
 
 impl<L: DimmableLight> DimmableLight for ObservedLight<L> {
     fn set_brightness(&mut self, brightness: Brightness) -> Result<(), Fault> {
         self.light.set_brightness(brightness)?;
-        self.percent.store(brightness.as_percent(), Ordering::Relaxed);
+        self.tenths_of_percent.store(brightness.as_tenths_of_percent(), Ordering::Relaxed);
         Ok(())
     }
 

@@ -35,6 +35,12 @@ choose another order, so it is on screen when the device starts.
   [system app](../system/README.md#where-the-device-is)). Nothing shows until the first
   forecast arrives.
 
+## The minimal look
+
+With the [look](../system/README.md#settings) set to minimal, the clock shows only the
+time and the next alarm, without the weather. The settings show one row at a time, and
+the part that the wheel changes is underlined. The controls are the same.
+
 ## The time
 
 - It is set from the Internet once a day, over the Wi-Fi in `cute-display/wifi.conf`
